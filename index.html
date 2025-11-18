@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Maturidade em Governança de Dados - SUBAD (Gráficos Dinâmicos)</title>
+    
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;700&display=swap" rel="stylesheet">
+
+    <style>
+        body {
+            font-family: 'Rubik', Arial, sans-serif; 
+            background-color: #f4f4f4;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+        }
+        .container {
+            max-width: 900px;
+            width: 95%;
+            padding: 30px;
+            background: #fff;
+            border-radius: 10px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        }
+        
+        .header-flex {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        h1 {
+            text-align: left; 
+            color: #1f77b4;
+            margin: 0; 
+            font-size: 1.8em;
+            flex-grow: 1; 
+            text-transform: uppercase; 
+        }
+        
+        .logo-container {
+            margin-left: 5px; 
+            min-width: 80px; 
+            display: flex; 
+            align-items: center; 
+        }
+        .logo-container img {
+            max-height: 50px; 
+            width: auto;
+        }
+
+        .controls {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .controls label {
+            font-weight: bold;
+            margin-right: 10px;
+            font-size: 1.1em;
+        }
+        .controls select {
+            padding: 8px 12px;
+            border-radius: 5px;
+            border: 1px solid #ccc;
+            font-size: 1em;
+            cursor: pointer;
+            min-width: 150px;
+        }
+        #chartCanvas {
+            max-height: 500px;
+            max-width: 100%;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header-flex">
+            <h1>PERFIL DE MATURIDADE EM <br> GOVERNANÇA DE DADOS <span style="color: rgba(148, 103, 189);">(SUBAD)</span></h1> 
+            <div class="logo-container">
+                <img src="https://i.imgur.com/Gydhqqw.png" alt="Logo SEEDUC/RJ"> 
+            </div>
+        </div>
+
+        <div class="controls">
+            <label for="chart-type-select">Tipo de Gráfico:</label>
+            <select id="chart-type-select" onchange="updateChart()">
+                <option value="radar">Gráfico de Radar (Padrão)</option>
+                <option value="bar">Gráfico de Barras Verticais</option>
+                <option value="horizontalBar">Gráfico de Barras Horizontal</option>
+                <option value="line">Gráfico de Linhas</option>
+            </select>
+        </div>
+
+        <canvas id="chartCanvas"></canvas>
+
+        <p style="text-align: center; margin-top: 20px; font-size: 0.9em; color: #666;">
+            **Escala:** 1 - Não Iniciado, 5 - Otimizado. A linha vermelha (3.0) é o Limiar Emergente.
+        </p>
+    </div>
+
+    <script>
+        // =========================================================================
+        // DADOS ATUALIZADOS PARA SUBAD
+        // =========================================================================
+        
+        const subsecretaria = "SUBAD";
+        const corSUBAD = "rgba(148, 103, 189)"; // Cor Roxa
+
+        const labels = [
+            "Prontidão Org.", "Recursos Análise", "Gestão Orientada", "Dados Mestres",
+            "Modelagem", "Governança", "Alinhamento Est.", "Qualidade",
+            "Letramento", "Compartilhamento", "Dados Não Estrut.", "Ciclo de Vida"
+        ];
+        
+        const dadosMaturidade = {
+            "SUBAD": [ 2.5, 1.75, 2.5, 3.75, 2.25, 2.25, 2.5, 2.25, 1.25, 1.75, 2.25, 1.75 ], // Dados da SUBAD
+            "MEDIA_GERAL": [ 2.78, 2.16, 2.85, 3.36, 2.55, 2.77, 2.56, 2.6, 1.83, 2.48, 2.13, 2.04 ] // Média Geral (Mantida)
+        };
+        
+        let currentChart;
+
+        function getMedia(dataArray) {
+            if (!dataArray || dataArray.length === 0) return 0;
+            const sum = dataArray.reduce((a, b) => a + b, 0);
+            return (sum / dataArray.length).toFixed(2);
+        }
+
+        function createChart(chartType) {
+            const ctx = document.getElementById('chartCanvas').getContext('2d');
+            
+            const subData = dadosMaturidade[subsecretaria];
+            const mediaGeralData = dadosMaturidade['MEDIA_GERAL'];
+            const limiarEmergente = Array(labels.length).fill(3.0);
+            
+            if (currentChart) {
+                currentChart.destroy();
+            }
+
+            let chartConfig;
+            let isHorizontal = false;
+
+            if (chartType === 'horizontalBar') {
+                isHorizontal = true;
+                chartType = 'bar';
+            }
+            
+            // =========================================================================
+            // CONFIGURAÇÕES DO CHART.JS POR TIPO DE GRÁFICO
+            // (Variável `corSUBAD` utilizada)
+            // =========================================================================
+
+            switch (chartType) {
+                case 'bar':
+                    chartConfig = {
+                        type: 'bar',
+                        data: {
+                            labels: labels,
+                            datasets: [
+                                {
+                                    label: `Maturidade ${subsecretaria}`,
+                                    data: subData,
+                                    backgroundColor: corSUBAD.replace(')', ', 0.7)'),
+                                    borderColor: corSUBAD.replace(')', ', 1)'),
+                                    borderWidth: 1,
+                                    order: 1,
+                                },
+                                {
+                                    label: 'Média Geral (Referência)',
+                                    data: mediaGeralData,
+                                    backgroundColor: 'rgba(192, 192, 192, 0.5)',
+                                    borderColor: 'rgba(192, 192, 192, 1)',
+                                    borderWidth: 1,
+                                    type: 'bar', 
+                                    order: 2,
+                                }
+                            ]
+                        },
+                        options: {
+                            indexAxis: isHorizontal ? 'y' : 'x',
+                            responsive: true,
+                            plugins: {
+                                title: { 
+                                    display: true, 
+                                    text: `Maturidade SUBAD vs Média Geral (Barras ${isHorizontal ? 'Horizontais' : 'Verticais'})`, 
+                                    font: { size: 18, weight: 'bold' } 
+                                }
+                            },
+                            scales: {
+                                [isHorizontal ? 'x' : 'y']: {
+                                    min: 1,
+                                    max: 5,
+                                    beginAtZero: false,
+                                    title: { display: true, text: 'Nível de Maturidade' },
+                                    grid: {
+                                        color: (context) => context.tick.value === 3 ? 'red' : 'rgba(0, 0, 0, 0.1)',
+                                        lineWidth: (context) => context.tick.value === 3 ? 2 : 1,
+                                        borderDash: (context) => context.tick.value === 3 ? [5, 5] : [],
+                                    }
+                                }
+                            }
+                        }
+                    };
+                    break;
+                
+                case 'line':
+                    chartConfig = {
+                        type: 'line',
+                        data: {
+                            labels: labels,
+                            datasets: [
+                                {
+                                    label: 'Limiar Emergente (3.0)',
+                                    data: limiarEmergente,
+                                    borderColor: 'red',
+                                    backgroundColor: 'transparent',
+                                    borderDash: [5, 5],
+                                    pointRadius: 0,
+                                    order: 3,
+                                },
+                                {
+                                    label: `Maturidade ${subsecretaria}`,
+                                    data: subData,
+                                    borderColor: corSUBAD.replace(')', ', 1)'),
+                                    backgroundColor: corSUBAD.replace(')', ', 0.2)'),
+                                    fill: true,
+                                    tension: 0.4,
+                                    pointRadius: 5,
+                                    order: 1,
+                                },
+                                {
+                                    label: 'Média Geral (Referência)',
+                                    data: mediaGeralData,
+                                    borderColor: 'rgba(192, 192, 192, 0.7)',
+                                    backgroundColor: 'rgba(192, 192, 192, 0.1)',
+                                    fill: false,
+                                    tension: 0.4,
+                                    pointRadius: 3,
+                                    borderDash: [5, 5],
+                                    order: 2,
+                                }
+                            ]
+                        },
+                        options: {
+                            responsive: true,
+                            plugins: {
+                                title: { display: true, text: `Maturidade SUBAD (Gráfico de Linhas)`, font: { size: 18, weight: 'bold' } }
+                            },
+                            scales: {
+                                y: { min: 1, max: 5, beginAtZero: false, title: { display: true, text: 'Nível de Maturidade' } },
+                                x: { title: { display: true, text: 'Dimensões de Governança' } }
+                            }
+                        }
+                    };
+                    break;
+
+                case 'radar':
+                default:
+                    chartConfig = {
+                        type: 'radar',
+                        data: {
+                            labels: labels,
+                            datasets: [
+                                {
+                                    label: 'Limiar Emergente (3.0)',
+                                    data: limiarEmergente,
+                                    backgroundColor: 'transparent',
+                                    borderColor: 'red',
+                                    pointBackgroundColor: 'red',
+                                    borderWidth: 1.5,
+                                    borderDash: [5, 5], 
+                                    pointRadius: 0, 
+                                    order: 3, 
+                                },
+                                {
+                                    label: 'Média Geral (Referência)',
+                                    data: mediaGeralData,
+                                    backgroundColor: 'rgba(192, 192, 192, 0.15)',
+                                    borderColor: 'rgba(192, 192, 192, 0.7)',
+                                    pointBackgroundColor: 'rgba(192, 192, 192, 0.7)',
+                                    borderWidth: 1,
+                                    borderDash: [5, 5],
+                                    order: 2, 
+                                    pointRadius: 3, 
+                                },
+                                {
+                                    label: `Perfil ${subsecretaria} (Média: ${getMedia(subData)})`,
+                                    data: subData,
+                                    backgroundColor: corSUBAD.replace(')', ', 0.3)'), 
+                                    borderColor: corSUBAD.replace(')', ', 1)'),
+                                    pointBackgroundColor: corSUBAD.replace(')', ', 1)'),
+                                    pointBorderColor: '#fff',
+                                    pointHoverBackgroundColor: '#fff',
+                                    pointHoverBorderColor: corSUBAD.replace(')', ', 1)'),
+                                    borderWidth: 3,
+                                    order: 1, 
+                                    pointRadius: 4, 
+                                }
+                            ]
+                        },
+                        options: {
+                            responsive: true,
+                            plugins: {
+                                legend: { position: 'top' },
+                                title: { 
+                                    display: true, 
+                                    text: `Maturidade SUBAD (Gráfico de Radar - Média: ${getMedia(subData)})`, 
+                                    font: { size: 18, weight: 'bold' } 
+                                },
+                            },
+                            scales: {
+                                r: {
+                                    suggestedMin: 1,
+                                    suggestedMax: 5,
+                                    angleLines: { display: true },
+                                    grid: { circular: true },
+                                    ticks: {
+                                        backdropColor: "rgba(255, 255, 255, 0.8)",
+                                        stepSize: 1,
+                                        min: 1,
+                                        max: 5,
+                                    },
+                                    pointLabels: {
+                                        font: { size: 11, weight: 'bold' }
+                                    }
+                                }
+                            }
+                        }
+                    };
+                    break;
+            }
+            
+            currentChart = new Chart(ctx, chartConfig);
+        }
+
+        function updateChart() {
+            const selectElement = document.getElementById('chart-type-select');
+            const selectedChartType = selectElement.value;
+            createChart(selectedChartType);
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            updateChart();
+        });
+    </script>
+</body>
+</html>
